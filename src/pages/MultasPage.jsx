@@ -16,6 +16,18 @@ import {
   CircleDollarSign
 } from 'lucide-react';
 
+function getApiErrorMessage(error, fallback) {
+  const data = error.response?.data;
+  const apiMessage = data?.erro || data?.error || data?.message;
+  const detail = data?.detalhe || data?.detail;
+
+  if (apiMessage && detail) {
+    return `${apiMessage}: ${detail}`;
+  }
+
+  return apiMessage || detail || error.message || fallback;
+}
+
 export function MultasPage() {
   const { isAdmin, usuario } = useAuth();
   const [multas, setMultas] = useState([]);
@@ -43,7 +55,7 @@ export function MultasPage() {
       setMultas(Array.isArray(m) ? m : (m ? [m] : []));
       setEmprestimos(e);
     } catch (e) {
-      setErro('Erro ao carregar dados de multas.');
+      setErro(getApiErrorMessage(e, 'Erro ao carregar dados de multas.'));
     } finally {
       setLoading(false);
     }
@@ -87,7 +99,7 @@ export function MultasPage() {
       setEditando(null);
       carregar();
     } catch (err) {
-      setErro('Falha ao salvar multa.');
+      setErro(getApiErrorMessage(err, 'Falha ao salvar multa.'));
     } finally {
       setSalvando(false);
     }
@@ -103,8 +115,8 @@ export function MultasPage() {
           await multaService.quitarMulta(id);
           setMsg('Multa quitada com sucesso.');
           carregar();
-        } catch {
-          setErro('Erro ao quitar multa.');
+        } catch (err) {
+          setErro(getApiErrorMessage(err, 'Erro ao quitar multa.'));
         } finally {
           setConfirmacao(null);
         }
@@ -122,8 +134,8 @@ export function MultasPage() {
           await multaService.deletarMulta(id);
           setMsg('Multa removida.');
           carregar();
-        } catch {
-          setErro('Erro ao excluir multa.');
+        } catch (err) {
+          setErro(getApiErrorMessage(err, 'Erro ao excluir multa.'));
         } finally {
           setConfirmacao(null);
         }

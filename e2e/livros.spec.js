@@ -59,6 +59,42 @@ test.describe('Gerenciamento de Livros (E2E)', () => {
   });
 
   // test de excluir registro
+  test('Deve permitir excluir um livro', async ({ page }) => {
+    await page.goto('/livros');
+    await page.waitForSelector('.list-card');
+
+    const primeiroLivro = page.locator('.list-card').first();
+    const titulo = await primeiroLivro.locator('h3').textContent();
+
+    await primeiroLivro.locator('button:has-text("Excluir")').click();
+    await expect(page.locator('.modal')).not.toBeVisible();
+    await page.click('.modal button:has-text("Excluir")', {force: true});
+
+    await expect(page.locator('.modal')).not.toBeVisible();
+    await expect(page.locator('list-card', { hasText: titulo})).not.toBeVisible();
+  })
 
   // test de editar registro
+  test('Deve permitir editar um livro', async ({ page }) => {
+    await page.goto('/livros');
+    await page.waitForSelector('.list-card');
+
+    const primeiroLivro = page.locator('.list-card').first();
+    const tituloOriginal = await primeiroLivro.locator('.list-card__title').innerText();
+
+    await primeiroLivro.locator('button:has-text("Editar")').click();
+    await expect(page.locator('.modal')).toBeVisible();
+
+    const inputTitulo = page.locator('input[name="titulo"]');
+    await inputTitulo.click();
+    await inputTitulo.fill(tituloOriginal + ' - Editado');
+
+    const responsePromise = page.waitForResponse(response => response.url().includes('/livros/') && response.request().method() === 'PUT' && response.status() >= 200 && response.status() < 300);
+
+    await page.getByRole('button', { name: 'Confirmar' }).click();
+    await responsePromise;
+
+    await expect(page.locator('.modal')).not.toBeVisible();
+    await expect(page.locator('.list-card', { hasText: tituloOriginal + ' - Editado' })).toBeVisible();
+  })
 });
